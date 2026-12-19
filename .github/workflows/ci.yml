@@ -1,0 +1,17 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" pyflakes
+      - run: python -m pyflakes sabot tests
+      - run: python -m pytest -q
+      - name: Offline end-to-end check (fake backend, no API calls)
+        run: python -m sabot run --dry-run --n-rag 6 --n-agent 4 -k 2 --out /tmp/sabot.dry.json
