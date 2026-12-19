@@ -2,12 +2,12 @@
 never silently degrades to an equivalent (unchanged) system."""
 import pytest
 
-from sabot.agent import Agent
+from sabot.systems.agent import Agent
 from sabot.config import CONSTRAINT, FEWSHOT_2, FORMAT_SPEC, GROUNDING, baseline
 from sabot.data import Dataset, Example, Paragraph
 from sabot.llm import LLM
-from sabot.mutants import BY_ID, CATALOGUE, MutantNotApplied, _edit
-from sabot.rag import RAG, chunk_paragraph, make_conflict, parse_answer
+from sabot.mutation.mutants import BY_ID, CATALOGUE, MutantNotApplied, _edit
+from sabot.systems.rag import RAG, chunk_paragraph, make_conflict, parse_answer
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_chunk_overlap():
 
 
 def test_conflict_injection_replaces_answer():
-    from sabot.rag import Chunk
+    from sabot.systems.rag import Chunk
     c = Chunk("Alpha", 0, ["Alpha was founded in 1901."])
     bad = make_conflict(c, "1901", "1877")
     assert "1877" in bad.text and "1901" not in bad.text and "2009" in bad.title
@@ -125,7 +125,7 @@ def test_retrieval_mutants_change_what_the_model_sees():
 
 
 def test_agent_mutants_change_tool_behaviour():
-    from sabot.agent import Trace
+    from sabot.systems.agent import Trace
     d = tiny_data()
     llm = LLM("fake")
     base = baseline("fake")

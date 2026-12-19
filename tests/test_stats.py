@@ -4,8 +4,8 @@ import math
 import pytest
 from scipy import stats as st
 
-from sabot.evals import f1, rag_pass, agent_pass
-from sabot.stats import critical, is_killed, mcnemar, noise_floor, sd
+from sabot.evaluation.evals import f1, rag_pass, agent_pass
+from sabot.evaluation.stats import critical, is_killed, mcnemar, noise_floor, sd
 
 
 def test_sd_is_sample_sd():

@@ -21,8 +21,8 @@ sabot = "sabot.cli:main"
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["sabot"]
+[tool.setuptools.packages.find]
+include = ["sabot*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

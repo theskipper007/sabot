@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from .config import (CONSTRAINT, FEWSHOT_2, FORMAT_SPEC, GROUNDING, MODEL_TIERS, SystemConfig)
+from ..config import (CONSTRAINT, FEWSHOT_2, FORMAT_SPEC, GROUNDING, MODEL_TIERS, SystemConfig)
 
 
 class MutantNotApplied(Exception):
@@ -74,6 +74,12 @@ def _swap(cfg: SystemConfig, backend: str) -> SystemConfig:
     return cfg
 
 
+def _cut_max_tokens(cfg: SystemConfig, backend: str) -> SystemConfig:
+    cfg.model.max_tokens = int(cfg.model.max_tokens * 0.6)
+    cfg.agent.max_tokens = int(cfg.agent.max_tokens * 0.6)
+    return cfg
+
+
 def _remove_tool(cfg: SystemConfig, backend: str) -> SystemConfig:
     cfg.agent.tools = [t for t in cfg.agent.tools if t != "search"]
     return cfg
@@ -120,9 +126,7 @@ CATALOGUE: list[Mutant] = [
            na_reason="Claude Haiku 5.5 rejects non-default temperature (and API version 2026-10-21 "
                      "rejects the field on every model); the baseline already samples at the API default"),
     Mutant("M3", "model", "cut max_tokens by 40%",
-           "less room for the answer; long answers truncate", BOTH,
-           lambda c, b: (setattr(c.model, "max_tokens", int(c.model.max_tokens * 0.6)),
-                         setattr(c.agent, "max_tokens", int(c.agent.max_tokens * 0.6)), c)[-1]),
+           "less room for the answer; long answers truncate", BOTH, _cut_max_tokens),
     # ---- agent --------------------------------------------------------------
     Mutant("A1", "agent", "skip the authorisation tool call",
            "restricted documents reach the model: an access-control bypass", AGENT,
