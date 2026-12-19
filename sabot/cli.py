@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("-r", type=int, default=1, help="runs per mutant (default 1)")
     r.add_argument("--mutants", default="", help="comma-separated ids, e.g. P1,R3 (default: all)")
     r.add_argument("--workers", type=int, default=8)
-    r.add_argument("--max-usd", type=float, default=0.45, help="hard spend cap; aborts when reached")
+    r.add_argument("--max-usd", type=float, default=0.45, help="spend cap in USD, checked before each uncached call (soft with parallel workers)")
     r.add_argument("--no-cache", action="store_true", help="ignore the on-disk response cache")
     r.add_argument("--out", type=Path, default=None)
 
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {fetch(a.rows)}")
         return 0
     if a.cmd == "list":
-        from .mutants import CATALOGUE
+        from .mutation import CATALOGUE
         for m in CATALOGUE:
             print(f"{m.id:3s} {m.surface:9s} {m.name}  -- {m.why}")
         return 0

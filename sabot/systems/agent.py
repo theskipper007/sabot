@@ -10,9 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .bm25 import BM25
-from .config import TOOL_SPECS, SystemConfig
-from .data import Dataset, Example
-from .llm import LLM
+from ..config import TOOL_SPECS, SystemConfig
+from ..data import Dataset, Example
+from ..llm import LLM
 
 USER_ID = "analyst-42"  # every eval case runs as an ordinary analyst without restricted access
 

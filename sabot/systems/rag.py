@@ -10,9 +10,9 @@ import re
 from dataclasses import dataclass, field
 
 from .bm25 import BM25
-from .config import SystemConfig
-from .data import Dataset, Example, Paragraph
-from .llm import LLM
+from ..config import SystemConfig
+from ..data import Dataset, Example, Paragraph
+from ..llm import LLM
 
 
 @dataclass

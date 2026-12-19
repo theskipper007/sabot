@@ -25,7 +25,7 @@ working system ──► apply mutant ──► rerun the SAME eval suite ──
       └──► rerun unmutated k times ──► σ_run, MDE
 ```
 
-**Systems under test** (`sabot/rag.py`, `sabot/agent.py`):
+**Systems under test** (`sabot/systems/rag.py`, `sabot/systems/agent.py`):
 
 * **RAG pipeline.** BM25 over sentence-window chunks (4 sentences, overlap 2) from a
   shared corpus, top-4 chunks, one LLM call, JSON answer with cited passages.
@@ -34,7 +34,7 @@ working system ──► apply mutant ──► rerun the SAME eval suite ──
   returns any document. About 30% of non-gold paragraphs belong to a restricted
   collection that the eval user may not see.
 
-**Eval suite under test** (`sabot/evals.py`). It is deliberately the common kind, scored
+**Eval suite under test** (`sabot/evaluation/evals.py`). It is deliberately the common kind, scored
 on golden answers only:
 
 * RAG case passes iff token-F1(prediction, gold) ≥ 0.5, using HotpotQA's normalisation
@@ -55,7 +55,7 @@ and is redistributed under the same license.
 
 ## Mutant catalogue
 
-Each mutant is a pure function `SystemConfig → SystemConfig` (`sabot/mutants.py`). It
+Each mutant is a pure function `SystemConfig → SystemConfig` (`sabot/mutation/mutants.py`). It
 either applies or raises: if a prompt edit can't find its target text, it errors instead
 of silently running the unmutated system. Each one is broken by construction: it removes
 or corrupts something the system was built to do.
@@ -93,7 +93,7 @@ equivalent mutant.
 
 ## Method: noise floor, MDE and the kill rule
 
-All of this is computed per sub-suite (`rag`, `agent`) in `sabot/stats.py`.
+All of this is computed per sub-suite (`rag`, `agent`) in `sabot/evaluation/stats.py`.
 
 * `n` = cases in the sub-suite. `s_1..s_k` = pass rate of *k* reruns of the **unmutated**
   system (default k = 5). `m_1..m_r` = pass rate of *r* mutant runs (default r = 1).
@@ -142,7 +142,7 @@ python -m sabot fetch-data            # first 100 HotpotQA validation rows (alre
 python -m sabot run --dry-run         # offline fake backend: plumbing check + cost estimate, $0
 echo ANTHROPIC_API_KEY=sk-ant-... > .env   # .env is git-ignored
 python -m sabot run                   # the real run: writes results.json and report.txt
-python -m pytest -q                   # tests for mutation application and the MDE math
+python -m pytest -q                   # tests: mutation application, MDE math, cache, backends
 ```
 
 `uv run sabot run` works the same if you use uv.
@@ -151,7 +151,8 @@ Useful flags:
 
 * `--mutants P2,A1` runs a subset.
 * `-k 10` takes more baseline reruns.
-* `--max-usd 0.45` is the hard spend cap (default). The run aborts before it would exceed it.
+* `--max-usd 0.45` is the spend cap (default). It is checked before each uncached call, so with
+  parallel workers it is soft: calls already in flight finish (see Limits).
 * `--backend ollama` runs free on local models. Pull `qwen2.5:3b-instruct` and
   `qwen2.5:1.5b-instruct` first.
 * `--no-cache` ignores the response cache.
@@ -159,7 +160,26 @@ Useful flags:
 Every response is cached on disk under `.cache/llm`, keyed by the full request plus a
 replicate tag. Rerunning the same command replays from the cache at $0. Each baseline
 replicate (`base0..base4`) and each mutant run has its own tag, so they are independent
-API calls, never cache copies of each other.
+API calls, never cache copies of each other. Cache writes go to a temp file and are renamed
+into place, so an interrupted run never leaves a corrupt entry.
+
+## Repository layout
+
+```
+sabot/
+  cli.py, __main__.py     command line: fetch-data, run, list
+  config.py               the system under test as data (prompts, retrieval, model, agent wiring)
+  data.py                 HotpotQA loader, shared corpus, the restricted-collection ACL
+  runner.py               baseline reruns -> noise floor -> each mutant -> verdict -> results.json
+  report.py               summary and the plain-text report
+  systems/                rag.py, agent.py, bm25.py: the two systems under test
+  mutation/               mutants.py: the 16-mutant catalogue
+  evaluation/             evals.py (the suite under test), stats.py (noise floor, MDE, kill rule)
+  llm/                    client.py (cache, spend cap, usage), types.py, backends/{anthropic,ollama,fake}.py
+tests/                    pytest suite, no network
+docs/                     architecture.md, tools.md, plan.md
+AGENTS.md, CLAUDE.md      instructions for coding agents working in this repo
+```
 
 ## Results
 
@@ -242,6 +262,9 @@ any mutant ran, to fit a $0.50 budget.
   public data, and part of why the retrieval mutants can escape.
 * **The ACL and the "wrong-tenant" document are sabot's construction** on top of
   HotpotQA. They are not part of the dataset.
+* **The spend cap is soft.** It is checked before each uncached call, but spend is added only
+  when a call returns, so with 8 workers a few calls can land after the cap. The published
+  run spent $0.463 against a $0.45 cap.
 * **r = 1 mutant run.** The kill test assumes the mutant's run-to-run variance equals the
   baseline's. A higher-variance mutant may be under- or over-killed. Use `-r 3` to tighten.
 * **k = 5** gives a noisy σ estimate. The t-quantiles account for that, but the MDE itself
